@@ -1,5 +1,7 @@
 # dsh-root-access
 
+English | [中文](README.md)
+
 Real root (uid 0) for **one session** of [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH). Selecting the `root-access` permission preset authenticates once through `run0` (or `pkexec`, `systemd-nspawn`, or a deployment command), then that session's bash commands and file mutations run through one private uid-0 broker. Every other session keeps its normal sandbox and process identity.
 
 > This is not `danger-full-access`. That mode only lifts DSH's file policy; the process still runs as the user who started DSH. This plugin elevates the session's processes to uid 0.

@@ -1,5 +1,7 @@
 # dsh-root-access
 
+[English](README.en.md) | 中文
+
 为 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH）的**单个会话**提供真正的 root（uid 0）权限。切换 `root-access` 权限预设时，通过 `run0`（或 `pkexec`、`systemd-nspawn`、部署方提供的命令）认证一次，随后该会话的 bash 命令与文件变更都由同一个私有 root 代理执行；其他会话保持原有沙箱与进程身份。
 
 > 这不是 `danger-full-access`。后者只取消 DSH 的文件策略，进程仍以启动 DSH 的用户身份运行；本插件会把该会话的进程提升到 uid 0。
