@@ -1,0 +1,6 @@
+node_modules/
+*.tsbuildinfo
+coverage/
+*.tgz
+lib/types/**/*.js
+lib/types/**/*.js.map

@@ -1,0 +1,36 @@
+# dsh-root-access bundle layer.
+#
+# Mounts the service, replaces the session's bash executor and filesystem
+# provider with the root-aware ones, and adds the root-access preset. Rows with
+# the base bundle's ids override those rows in place; the permission row
+# restates the shipped table because a patch row replaces the whole `config`.
+- insert:
+    - id: root-access
+      name: dsh-root-access
+
+    - id: bash-sandbox
+      name: dsh-root-access/executor
+      disabled: !!js process.platform === 'win32'
+      config:
+        timeoutMs: 60000
+
+    - id: fs-sandbox
+      name: dsh-root-access/fs
+
+    - id: permission
+      name: '@deepseek-ai/dsh-permission-presets'
+      config:
+        presets:
+          read-only:
+            sandbox: read-only
+            approval: ask
+          workspace-write:
+            sandbox: workspace-write
+            approval: ask
+          danger-full-access:
+            sandbox: danger-full-access
+            approval: never
+          root-access:
+            sandbox: danger-full-access
+            approval: never
+            elevation: root

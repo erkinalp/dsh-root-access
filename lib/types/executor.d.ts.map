@@ -1,0 +1,1 @@
+{"version":3,"file":"executor.d.ts","sourceRoot":"","sources":["../../src/executor.ts"],"names":[],"mappings":"AAqBA;;;;;;;GAOG;AAEH,OAAO,EAAE,mBAAmB,EAAE,MAAM,+BAA+B,CAAA;AACnE,OAAO,KAAK,EAAE,aAAa,EAAE,cAAc,EAAkB,MAAM,wBAAwB,CAAA;AAI3F,uFAAuF;AACvF,qBAAa,gBAAiB,SAAQ,mBAAmB;IACxC,OAAO,CAAC,IAAI,EAAE,aAAa,GAAG,OAAO,CAAC,cAAc,CAAC;CAYrE;AAgBD,eAAe,gBAAgB,CAAA"}
