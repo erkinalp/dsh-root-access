@@ -43,6 +43,15 @@ export interface Config {
 export declare class RootAccessService extends Service {
     private readonly config;
     static Config: z<Config>;
+    /**
+     * Startup-guard smoke compatibility. The guard probes `default.apply`, which a
+     * bare class answers with `Function.prototype.apply`, then invokes the class
+     * without `new`. Mounting through the context makes that probe side-effect
+     * free; the real Loader constructs this class directly and never calls this.
+     * @param ctx - the composition context to mount the service on.
+     * @param config - the plugin configuration.
+     */
+    static apply(ctx: Context, config: Config): void;
     private readonly helperEntry;
     private readonly relayEntry;
     private readonly nodePath;

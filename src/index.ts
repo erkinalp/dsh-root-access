@@ -108,6 +108,18 @@ export class RootAccessService extends Service {
     killGraceMs: z.number().default(5_000),
   })
 
+  /**
+   * Startup-guard smoke compatibility. The guard probes `default.apply`, which a
+   * bare class answers with `Function.prototype.apply`, then invokes the class
+   * without `new`. Mounting through the context makes that probe side-effect
+   * free; the real Loader constructs this class directly and never calls this.
+   * @param ctx - the composition context to mount the service on.
+   * @param config - the plugin configuration.
+   */
+  static override apply(ctx: Context, config: Config): void {
+    ctx.plugin(RootAccessService, config)
+  }
+
   private readonly helperEntry: string
   private readonly relayEntry: string
   private readonly nodePath: string
