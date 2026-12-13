@@ -11,8 +11,10 @@ Real root (uid 0) for **one session** of [DeepSeek Harness](https://github.com/d
 Install into the target profile with DSH's own plugin command:
 
 ```sh
-dsh --profile web plugin add dsh-root-access
+dsh --profile web plugin add "dsh-root-access@github:erkinalp/dsh-root-access#v0.2.0"
 ```
+
+> Pin a tag (such as `#v0.2.0`) or a branch. pnpm cannot resolve a 64-character SHA-256 commit as an exact GitHub ref; use the codeload tarball URL when an immutable commit is required.
 
 Restart `dsh` afterwards (the Web UI needs a host restart), select `root-access` in the permission picker, or run `/permission root-access` in the composer. The first switch opens the polkit authentication dialog.
 

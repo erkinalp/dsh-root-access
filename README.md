@@ -11,8 +11,10 @@
 推荐用 DSH 自带的插件命令安装到目标 profile：
 
 ```sh
-dsh --profile web plugin add dsh-root-access
+dsh --profile web plugin add "dsh-root-access@github:erkinalp/dsh-root-access#v0.2.0"
 ```
+
+> 用 tag（如 `#v0.2.0`）或分支名固定版本。pnpm 无法把 64 位 SHA-256 提交号当作 GitHub 精确引用解析；需要不可变版本时使用 codeload tarball URL。
 
 安装后**重启** `dsh`（Web 界面需要重启宿主进程），在权限选择器中选择 `root-access`，或在输入框执行 `/permission root-access`。第一次切换会弹出 polkit 认证对话框。
 
