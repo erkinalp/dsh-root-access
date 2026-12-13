@@ -32,9 +32,8 @@ import { Context } from '@deepseek-ai/cordis'
 import LocalSubprocess from '@deepseek-ai/dsh-subprocess-local'
 import LocalSandbox from '@deepseek-ai/dsh-sandbox-local'
 import SandboxPolicyService from '@deepseek-ai/dsh-sandbox-policy'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import { SESSION_FORMAT_VERSION, Session } from '@deepseek-ai/dsh-session'
-import type { SessionId } from '@deepseek-ai/dsh-session'
+import type { Session, SessionId } from '@deepseek-ai/dsh-session'
+import { mountAgentLoopTestDependencies, mountAgentLoopTestHarness } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import RootAccessService from '../src/index.ts'
 import { RootBashExecutor } from '../src/executor.ts'
@@ -51,21 +50,17 @@ afterEach(async () => {
   while (dirs.length > 0) rmSync(dirs.pop() as string, { recursive: true, force: true })
 })
 
-function sessionFor(dir: string): Session {
+async function sessionFor(ctx: Context, dir: string): Promise<Session> {
   const id = brandString<SessionId>(`exec-${Math.random().toString(36).slice(2)}`)
-  return Session.create(id, undefined, {
-    version: SESSION_FORMAT_VERSION,
-    id,
-    createdAt: 0,
-    isSeeded: false,
-    cwd: dir,
-  })
+  const { agent } = await ctx.agents.create({ sessionId: id, meta: { cwd: dir } })
+  return agent.session
 }
 
 async function mount(): Promise<Context> {
   const ctx = new Context()
   disposals.push(async () => { await ctx.fiber.dispose() })
-  await ctx.plugin(SessionProjectionRegistry)
+  await mountAgentLoopTestDependencies(ctx)
+  await mountAgentLoopTestHarness(ctx)
   await ctx.plugin(LocalSubprocess)
   await ctx.plugin(LocalSandbox)
   await ctx.plugin(SandboxPolicyService, { mode: 'workspace-write' })
@@ -79,7 +74,7 @@ describe('RootBashExecutor', () => {
     const dir = mkdtempSync(join(tmpdir(), 'dsh-root-exec-'))
     dirs.push(dir)
     const ctx = await mount()
-    const session = sessionFor(dir)
+    const session = await sessionFor(ctx, dir)
     await ctx.rootAccess.activate(session)
 
     const spec = ctx.shell.resolve({
@@ -96,7 +91,7 @@ describe('RootBashExecutor', () => {
     const dir = mkdtempSync(join(tmpdir(), 'dsh-root-exec-'))
     dirs.push(dir)
     const ctx = await mount()
-    const session = sessionFor(dir)
+    const session = await sessionFor(ctx, dir)
     const spec = ctx.shell.resolve({
       command: 'printf "plain\\n"',
       workdir: dir,
@@ -114,12 +109,13 @@ describe('RootBashExecutor without the root service', () => {
     dirs.push(dir)
     const ctx = new Context()
     disposals.push(async () => { await ctx.fiber.dispose() })
-    await ctx.plugin(SessionProjectionRegistry)
+    await mountAgentLoopTestDependencies(ctx)
+    await mountAgentLoopTestHarness(ctx)
     await ctx.plugin(LocalSubprocess)
     await ctx.plugin(LocalSandbox)
     await ctx.plugin(SandboxPolicyService, { mode: 'workspace-write' })
     await ctx.plugin(RootBashExecutor, { timeoutMs: 10_000 })
-    const session = sessionFor(dir)
+    const session = await sessionFor(ctx, dir)
     const spec = ctx.shell.resolve({
       command: 'printf "plain\\n"',
       workdir: dir,

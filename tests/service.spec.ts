@@ -32,8 +32,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import { SESSION_FORMAT_VERSION, Session } from '@deepseek-ai/dsh-session'
-import type { SessionId } from '@deepseek-ai/dsh-session'
+import type { Session, SessionId } from '@deepseek-ai/dsh-session'
+import { mountAgentLoopTestDependencies, mountAgentLoopTestHarness } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import RootAccessService from '../src/index.ts'
 
@@ -52,19 +52,16 @@ afterEach(async () => {
   while (dirs.length > 0) rmSync(dirs.pop() as string, { recursive: true, force: true })
 })
 
-function sessionFor(dir: string): Session {
+async function sessionFor(ctx: Context, dir: string): Promise<Session> {
   const id = brandString<SessionId>(`root-${Math.random().toString(36).slice(2)}`)
-  return Session.create(id, undefined, {
-    version: SESSION_FORMAT_VERSION,
-    id,
-    createdAt: 0,
-    isSeeded: false,
-    cwd: dir,
-  })
+  const { agent } = await ctx.agents.create({ sessionId: id, meta: { cwd: dir } })
+  return agent.session
 }
 
 async function mount(service: typeof RootAccessService = UnprivilegedRootAccess): Promise<Context> {
   const ctx = new Context()
+  await mountAgentLoopTestDependencies(ctx)
+  await mountAgentLoopTestHarness(ctx)
   await ctx.plugin(service, { backend: 'command', command: ['env'], startupTimeoutMs: 20_000 })
   disposals.push(async () => { await ctx.fiber.dispose() })
   return ctx
@@ -75,7 +72,7 @@ describe('RootAccessService', () => {
     const dir = mkdtempSync(join(tmpdir(), 'dsh-root-svc-'))
     dirs.push(dir)
     const ctx = await mount()
-    const session = sessionFor(dir)
+    const session = await sessionFor(ctx, dir)
 
     ctx.rootAccess.mark(session)
     const fs = ctx.rootAccess.fsFor(session)
@@ -105,7 +102,7 @@ describe('RootAccessService', () => {
     const dir = mkdtempSync(join(tmpdir(), 'dsh-root-svc-'))
     dirs.push(dir)
     const ctx = await mount()
-    const session = sessionFor(dir)
+    const session = await sessionFor(ctx, dir)
     expect(ctx.rootAccess.fsFor(session)).toBeUndefined()
     expect(await ctx.rootAccess.relayArgv(session.id, {
       command: 'true',
@@ -121,7 +118,7 @@ describe('RootAccessService', () => {
     const dir = mkdtempSync(join(tmpdir(), 'dsh-root-svc-'))
     dirs.push(dir)
     const ctx = await mount()
-    const session = sessionFor(dir)
+    const session = await sessionFor(ctx, dir)
     await ctx.rootAccess.activate(session)
     expect(ctx.rootAccess.fsFor(session)).toBeDefined()
     ctx.rootAccess.unmark(session)
@@ -140,7 +137,7 @@ describe('RootAccessService', () => {
     const dir = mkdtempSync(join(tmpdir(), 'dsh-root-svc-'))
     dirs.push(dir)
     const ctx = await mount(RootAccessService)
-    const session = sessionFor(dir)
+    const session = await sessionFor(ctx, dir)
     await expect(ctx.rootAccess.activate(session)).rejects.toMatchObject({ code: 'ROOT_ACCESS_AUTH_FAILED' })
   })
 })
@@ -163,6 +160,8 @@ async function runRelay(argv: string[], stdin: string): Promise<{ code: number |
 
 async function mountRaw(config: Record<string, unknown>): Promise<Context> {
   const ctx = new Context()
+  await mountAgentLoopTestDependencies(ctx)
+  await mountAgentLoopTestHarness(ctx)
   await ctx.plugin(UnprivilegedRootAccess, { backend: 'command', command: ['env'], startupTimeoutMs: 10_000, ...config })
   disposals.push(async () => { await ctx.fiber.dispose() })
   return ctx
@@ -173,7 +172,7 @@ describe('RootAccessService registration and failures', () => {
     const dir = mkdtempSync(join(tmpdir(), 'dsh-root-svc-'))
     dirs.push(dir)
     const ctx = await mountRaw({})
-    const session = sessionFor(dir)
+    const session = await sessionFor(ctx, dir)
     expect(ctx.rootAccess.isMarked(session.id)).toBe(false)
     expect(ctx.rootAccess.fsForSession(session.id)).toBeUndefined()
     ctx.rootAccess.mark(session)
@@ -187,7 +186,7 @@ describe('RootAccessService registration and failures', () => {
     const dir = mkdtempSync(join(tmpdir(), 'dsh-root-svc-'))
     dirs.push(dir)
     const ctx = await mountRaw({})
-    const session = sessionFor(dir)
+    const session = await sessionFor(ctx, dir)
     await ctx.rootAccess.activate(session)
     expect(ctx.rootAccess.isMarked(session.id)).toBe(true)
     ctx.emit('session/disposed', session)
@@ -199,7 +198,7 @@ describe('RootAccessService registration and failures', () => {
     const dir = mkdtempSync(join(tmpdir(), 'dsh-root-svc-'))
     dirs.push(dir)
     const ctx = await mountRaw({ helperEntry: '/nonexistent/dsh-root-helper.js' })
-    const session = sessionFor(dir)
+    const session = await sessionFor(ctx, dir)
     await expect(ctx.rootAccess.activate(session)).rejects.toMatchObject({ code: 'ROOT_ACCESS_AUTH_FAILED' })
   })
 

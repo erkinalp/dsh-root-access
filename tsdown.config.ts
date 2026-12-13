@@ -37,6 +37,7 @@ export default defineConfig({
     'lib/types/index.js',
     'lib/types/executor.js',
     'lib/types/fs-service.js',
+    'lib/types/permission.js',
     'lib/types/helper.js',
     'lib/types/relay.js',
   ],

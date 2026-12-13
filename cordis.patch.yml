@@ -18,7 +18,7 @@
       name: dsh-root-access/fs
 
     - id: permission
-      name: '@deepseek-ai/dsh-permission-presets'
+      name: dsh-root-access/permission
       config:
         presets:
           read-only:

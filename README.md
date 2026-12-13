@@ -31,7 +31,7 @@ dsh --profile web plugin add "$PWD"
 - **Linux**。提权路径依赖 systemd 254+ 的 `run0`，或 polkit 的 `pkexec`，或已配置的 `systemd-nspawn` 根文件系统。
 - 交互认证需要 polkit 代理。在图形会话中通常已由桌面环境提供；在纯终端/SSH 或无代理的宿主上，请先启动 polkit 代理（例如 `polkit-gnome-authentication-agent-1`），否则会在 `startupTimeoutMs` 后以 `ROOT_ACCESS_TIMEOUT` 失败。
 - Windows 与 macOS 会挂载插件但不启用提权；选择该预设会以平台说明失败。
-- Node.js ≥ 24.9，DSH `>=0.2.0 <0.3.0`。
+- Node.js ≥ 24.9，DSH `>=0.2.0 <0.4.0`（0.2.x 与 0.3.x）。
 
 ## 功能
 

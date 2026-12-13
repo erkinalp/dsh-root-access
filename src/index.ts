@@ -37,7 +37,9 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Context, Service } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
-import type { Session } from '@deepseek-ai/dsh-session'
+import type { Session, SessionId, SessionEvent } from '@deepseek-ai/dsh-session'
+// Type-only: declaration-merges `ctx.permissionPresets` for lazy root-mode detection.
+import type {} from '@deepseek-ai/dsh-permission-presets'
 import type { ShellExecSpec } from '@deepseek-ai/dsh-shell'
 import type {} from '@deepseek-ai/dsh-system-prompt'
 import type {} from '@deepseek-ai/dsh-working-directory'
@@ -166,13 +168,18 @@ export class RootAccessService extends Service {
     }
 
     ctx.on('session/disposed', (session: Session) => { this.release(session.id) }, true)
+    // Switching to any other preset must stop the broker even when the switch
+    // came from the base `/permission` command rather than this plugin's path.
+    ctx.on('session/event', (session: Session, event: SessionEvent) => {
+      if (event.type === 'permission/preset' && event.data.preset !== 'root-access') this.release(session.id)
+    })
     ctx.inject(['systemPrompt'], (scope: Context) => {
       scope.systemPrompt.context({
         name: 'root-access:privilege',
         order: scope.systemPrompt.getContextOrder('SANDBOX_POLICY') + 1,
         text: (context) => {
           const session = context.agent?.session
-          if (session === undefined || !this.marked.has(session.id)) return ''
+          if (session === undefined || !this.isRootMode(session)) return ''
           return 'Current privilege: root (uid 0). Shell commands and file operations for this session run through '
             + 'a run0-authenticated root broker; they are not confined by the DSH file sandbox and they may modify '
             + 'any host path the root account can modify. Prefer the narrowest command that completes the task.'
@@ -180,6 +187,17 @@ export class RootAccessService extends Service {
       })
     })
     ctx.effect(() => () => { this.shutdown() }, 'rootAccess.server')
+  }
+
+  /**
+   * Whether the Session is in root mode, from an explicit mark or from the
+   * durable preset the Session currently carries. The preset check keeps the
+   * `/permission` command and restored Sessions working without this plugin's
+   * own switch path.
+   */
+  private isRootMode(session: Session): boolean {
+    if (this.marked.has(session.id)) return true
+    return this.ctx.get('permissionPresets')?.current(session) === 'root-access'
   }
 
   /**
@@ -231,7 +249,8 @@ export class RootAccessService extends Service {
    * @returns the provider bound to this Session's broker.
    */
   fsFor(session: Session): SessionFileSystem | undefined {
-    if (!this.marked.has(session.id)) return undefined
+    if (!this.isRootMode(session)) return undefined
+    this.sessionsById.set(session.id, session)
     let fs = this.fileSystems.get(session.id)
     if (fs === undefined) {
       fs = new RootFileSystem(
@@ -249,8 +268,8 @@ export class RootAccessService extends Service {
    * @param sessionId - the branded Session id from the sandbox policy.
    * @returns the provider, or undefined when the Session is not in root-mode.
    */
-  fsForSession(sessionId: string): SessionFileSystem | undefined {
-    const session = this.sessionsById.get(sessionId)
+  fsForSession(sessionId: SessionId): SessionFileSystem | undefined {
+    const session = this.sessionsById.get(sessionId) ?? this.ctx.get('sessions')?.get(sessionId)
     return session === undefined ? undefined : this.fsFor(session)
   }
 
@@ -262,8 +281,10 @@ export class RootAccessService extends Service {
    *   travel to the broker.
    * @returns the relay argv for the executor, or undefined for a normal command.
    */
-  async relayArgv(sessionId: string, spec: ShellExecSpec): Promise<string[] | undefined> {
-    if (!this.marked.has(sessionId)) return undefined
+  async relayArgv(sessionId: SessionId, spec: ShellExecSpec): Promise<string[] | undefined> {
+    const session = this.sessionsById.get(sessionId) ?? this.ctx.get('sessions')?.get(sessionId)
+    if (session === undefined || !this.isRootMode(session)) return undefined
+    this.sessionsById.set(sessionId, session)
     await this.ensure(sessionId)
     const requestPath = join(this.socketDir, `exec-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}.json`)
     writeFileSync(requestPath, JSON.stringify({

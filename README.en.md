@@ -31,7 +31,7 @@ dsh --profile web plugin add "$PWD"
 - **Linux.** Elevation uses systemd 254+'s `run0`, polkit's `pkexec`, or a configured `systemd-nspawn` root filesystem.
 - Interactive authentication needs a polkit agent. Desktop sessions usually provide one; on a bare terminal/SSH host without an agent, start one (for example `polkit-gnome-authentication-agent-1`) or the launch fails with `ROOT_ACCESS_TIMEOUT` after `startupTimeoutMs`.
 - Windows and macOS mount the plugin but do not elevate; selecting the preset fails with a platform message.
-- Node.js ≥ 24.9, DSH `>=0.2.0 <0.3.0`.
+- Node.js ≥ 24.9, DSH `>=0.2.0 <0.4.0` (0.2.x and 0.3.x).
 
 ## Features
 

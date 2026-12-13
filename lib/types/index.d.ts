@@ -1,6 +1,6 @@
 import { Context, Service } from '@deepseek-ai/cordis';
 import z from '@deepseek-ai/schemastery';
-import type { Session } from '@deepseek-ai/dsh-session';
+import type { Session, SessionId } from '@deepseek-ai/dsh-session';
 import type { ShellExecSpec } from '@deepseek-ai/dsh-shell';
 import type { RootBackendKind } from './backend.ts';
 import type { SessionFileSystem } from './types.ts';
@@ -69,6 +69,13 @@ export declare class RootAccessService extends Service {
     constructor(ctx: Context, config: Config);
     protected [Service.init](): Promise<void>;
     /**
+     * Whether the Session is in root mode, from an explicit mark or from the
+     * durable preset the Session currently carries. The preset check keeps the
+     * `/permission` command and restored Sessions working without this plugin's
+     * own switch path.
+     */
+    private isRootMode;
+    /**
      * Register a Session as root-mode without authenticating yet. The permission
      * preset service calls this when it records or restores the preset; the first
      * command or file operation then authenticates lazily.
@@ -105,7 +112,7 @@ export declare class RootAccessService extends Service {
      * @param sessionId - the branded Session id from the sandbox policy.
      * @returns the provider, or undefined when the Session is not in root-mode.
      */
-    fsForSession(sessionId: string): SessionFileSystem | undefined;
+    fsForSession(sessionId: SessionId): SessionFileSystem | undefined;
     /**
      * Build the argv that runs one command through this Session's broker, or
      * undefined when the Session is not in root-mode.
@@ -114,7 +121,7 @@ export declare class RootAccessService extends Service {
      *   travel to the broker.
      * @returns the relay argv for the executor, or undefined for a normal command.
      */
-    relayArgv(sessionId: string, spec: ShellExecSpec): Promise<string[] | undefined>;
+    relayArgv(sessionId: SessionId, spec: ShellExecSpec): Promise<string[] | undefined>;
     /**
      * Send one filesystem request to the Session's broker.
      * @param sessionId - the branded Session whose broker serves the request.

@@ -33,7 +33,7 @@ const check = (ok, message) => { if (!ok) failures.push(message) }
 
 for (const file of [
   'package.json', 'cordis.patch.yml', 'LICENSE', 'README.md', 'README.en.md', 'CHANGELOG.md',
-  'lib/index.js', 'lib/executor.js', 'lib/fs-service.js', 'lib/helper.js', 'lib/relay.js', 'src/index.ts',
+  'lib/index.js', 'lib/executor.js', 'lib/fs-service.js', 'lib/helper.js', 'lib/relay.js', 'lib/permission.js', 'src/index.ts', 'src/permission.ts',
 ]) {
   check(existsSync(join(root, file)), `missing ${file}`)
 }
@@ -42,6 +42,7 @@ const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 check(pkg.name === 'dsh-root-access', 'package name must be dsh-root-access')
 check(pkg.type === 'module', 'package must be ESM')
 check(pkg.main === './lib/index.js', 'main must point at lib/index.js')
+check(pkg.exports?.['./permission'] !== undefined, 'exports must declare ./permission')
 check(pkg.license === 'MPL-2.0', 'license must be MPL-2.0')
 check(pkg.dsh?.bundle?.patch === './cordis.patch.yml', 'dsh.bundle.patch must name the bundle patch')
 check(typeof pkg.engines?.dsh === 'string' && pkg.engines.dsh.length > 0, 'engines.dsh is required')
@@ -81,6 +82,7 @@ for (const id of ['root-access', 'bash-sandbox', 'fs-sandbox', 'permission']) {
   check(patch.includes(`id: ${id}`), `bundle patch must carry the ${id} row`)
 }
 check(patch.includes('elevation: root'), 'bundle patch must add the root-access preset')
+check(patch.includes('name: dsh-root-access/permission'), 'bundle patch must mount the self-contained permission service')
 
 for (const [file, sections] of [
   ['README.md', ['## 安装', '## 功能', '## 配置', '## 示例', '## 许可证']],
